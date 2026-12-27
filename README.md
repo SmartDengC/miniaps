@@ -2,11 +2,33 @@
 
 一个轻量级的高级计划与排程（Advanced Planning and Scheduling，APS）求解器项目，聚焦制造业排产场景中的数学建模、资源优化与可执行计划验证。
 
-> 当前状态：技术路线设计阶段，尚未实现求解器。本文记录项目目标、技术选型、架构与后续演进方向，不代表相关功能已经完成。
+> 当前状态：V0.1 学习型原型。练习 01 已提供可运行的 Java/MILP 单机排序参考实现，并通过 SCIP 环境自检与测试；后续能力仍为规划。
 
 ## 学习记录
 
 从小规模离散制造问题开始，逐题手算、建模、求解并复盘。详见 [MILP 渐进式学习路线](docs/learning-roadmap.md) 和 [练习 01：单台设备的加权延期排产](docs/exercises/01-single-machine-weighted-tardiness.md)。
+
+## 快速开始（练习 01）
+
+环境：JDK 17 或 21、Maven 3.6.3 及以上。Maven 会下载 OR-Tools Java 及原生依赖。项目锁定 OR-Tools 9.12.4544 和 JUnit 5.13.1，使用 SCIP 作为 MILP 后端。
+
+```bash
+mvn -Dtest=ScipSmokeTest test
+mvn test
+mvn compile exec:java
+```
+
+macOS 若默认使用较早的 JDK，可在当前终端为项目选择已有的 JDK 17（不修改全局配置）：
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export PATH="$JAVA_HOME/bin:$PATH"
+mvn -version
+```
+
+预期练习 01 输出：`OPTIMAL`，顺序 `B -> A -> C`，目标值和最优界均为 40，独立校验通过。
+
+如果首次构建缺少依赖，请检查 Maven Central 的可达性及本机 Maven 镜像设置；项目不绑定特定私有仓库、代理或本地 JDK 路径。
 
 ## 1. 项目定位
 
@@ -50,7 +72,7 @@ MILP 支持在同一线性模型中表达整数与连续决策，例如设备指
 
 | 层级 | 技术 |
 | --- | --- |
-| 开发语言 | Java 21 |
+| 开发语言 | 推荐 Java 21，兼容 Java 17 |
 | 构建工具 | Maven |
 | 数学建模 | OR-Tools MPSolver |
 | 求解引擎 | SCIP |
