@@ -2,7 +2,7 @@
 
 [返回学习路线](../learning-roadmap.md)
 
-**当前阶段：手算已完成；数学建模参考推导已整理，正逐项学习；求解器实现尚未开始。**
+**当前阶段：手算和模型代入验证已完成，Java/SCIP 参考实现已通过验收，待学习者自行阅读与复盘。**
 
 ## 1. 业务问题
 
@@ -278,31 +278,89 @@ Y_BC = 1
 - $S_B=0\ge E_A-120=70-120=-50$（放宽的约束成立）。
 - $S_A=40\ge E_B=40$（有效的先后约束成立）。
 
-同理可验证 A-C 与 B-C 的约束都成立，工单正好顺序生产，不发生重叠。该值与完整枚举的理论最优值一致。这里只验证参考数学模型，尚未运行 Java 或 SCIP。
+同理可验证 A-C 与 B-C 的约束都成立，工单正好顺序生产，不发生重叠。该值与完整枚举的理论最优值一致。以上是手工代入数学模型的验证；下文记录独立运行 SCIP 后的实际结果。
 
-## 4. 第三步：求解实现（待开始）
+## 4. 第三步：求解实现（参考代码）
 
-- 使用 Java、OR-Tools MPSolver 和 SCIP。
-- 只实现本题的最小求解模型，不引入 Spring Boot、数据库或甘特图前端。
-- 输出工单顺序、开始/结束时间、延期量、目标值、求解状态。
-- 保留独立验证方法，确认每张工单恰好出现一次、时长正确且无设备重叠。
+### 4.1 环境自检
 
-## 5. 验收记录（待补充）
+依赖使用 Maven 管理，参考实现使用 JDK 17 兼容级别（也可使用 JDK 21），OR-Tools MPSolver + SCIP。先只运行整数规划自检：
+
+```bash
+mvn -Dtest=ScipSmokeTest test
+```
+
+自检模型是 max x，满足 2x ≤ 5、x 为非负整数，理论最优值 x=2。此处验证 SCIP 的原生库及整数求解功能，与业务模型无关。
+
+### 4.2 参考代码阅读顺序
+
+- [ScipSmokeTest.java](../../src/test/java/io/github/smartdengc/miniaps/exercise01/ScipSmokeTest.java)：环境自检，理解变量、约束和目标的 API。
+- [SingleMachineTardiness.java](../../src/main/java/io/github/smartdengc/miniaps/exercise01/SingleMachineTardiness.java)：完整 MILP；代码注释依照本题第 3 节逐项展开。
+- [ScheduleValidator.java](../../src/main/java/io/github/smartdengc/miniaps/exercise01/ScheduleValidator.java)：独立验证工单完整性、加工时间、设备互斥、延期和目标。
+- [Exercise01Main.java](../../src/main/java/io/github/smartdengc/miniaps/exercise01/Exercise01Main.java)：最小命令行入口。
+- [SingleMachineTardinessTest.java](../../src/test/java/io/github/smartdengc/miniaps/exercise01/SingleMachineTardinessTest.java)：手算基准、重叠反例、改变输入三个测试。
+
+### 4.3 数学公式与 MPSolver API 如何对应
+
+| 数学动作 | MPSolver 接口 |
+| --- | --- |
+| 定义连续变量 S、E、T | makeNumVar |
+| 定义二元顺序变量 Y | makeBoolVar |
+| 创建约束的下界和上界 | makeConstraint |
+| 设置每个线性变量的系数 | setCoefficient |
+| 设置目标及最小化 | objective / setMinimization |
+| 执行求解 | solve |
+| 获取变量值 | solutionValue |
+
+例如公式 E_A−S_A=30 对应一条上下界均为 30 的约束，E_A 系数为 1，S_A 系数为 −1。Big-M 的不等式需要先移项，再将变量系数填到 MPSolver 里。
+
+### 4.4 运行
+
+```bash
+mvn test
+mvn compile exec:java
+```
+
+只实现本题的最小 CLI，不引入 Spring Boot、数据库或甘特图前端。
+
+## 5. 验收记录
+
+2026-12-27，使用 macOS ARM64、JDK 17、Maven 3.6.3、OR-Tools 9.12.4544 独立临时工程验证参考实现。SCIP 报告版本为 9.2.0，LP 后端为 Glop 9.12。首次离线测试缺少 Surefire JUnit 运行插件，随后通过独立临时 Maven 设置从 Maven Central 获取依赖（未改变全局 Maven 配置）。
 
 | 项目 | 预期 | 实际 | 结论 |
 | --- | --- | --- | --- |
-| 全部工单完成 | 3 张 |  |  |
-| 设备重叠 | 无 |  |  |
-| 每道工单加工时长 | 与题面一致 |  |  |
-| 加权总延期 | 40，与手算最优值一致 |  |  |
-| 求解状态 | 记录是否证明最优 |  |  |
+| 全部工单完成 | 3 张 | 3 张 | 通过 |
+| 设备重叠 | 无 | 无 | 通过 |
+| 工单顺序 | B → A → C | B → A → C | 通过 |
+| 加权总延期 | 40 | 40.00 | 通过 |
+| 最优界 | 40 | 40.00 | 通过 |
+| 求解状态 | OPTIMAL | OPTIMAL | 通过 |
+| 模型规模 | 12 变量、12 显式约束 | 12、12 | 通过 |
+| 独立结果校验 | PASS | PASS | 通过 |
+| JUnit | 环境自检、最优解、反例、变更输入 | 4 项通过 | 通过 |
 
-记录求解器版本、运行耗时、目标值和最优界（若可用）。如果求解器只返回可行解，不将其直接标注为已证明最优。
+一次 CLI 实际输出：
+
+```text
+Solver: SCIP 9.2.0 [LP solver: Glop 9.12]
+Status: OPTIMAL
+Order: B -> A -> C
+Job    Start    End    Tardiness    Weight
+B       0.00  40.00       0.00       2
+A      40.00  70.00      10.00       1
+C      70.00  120.00     30.00       1
+Objective: 40.00
+Best bound: 40.00
+Variables: 12, Constraints: 12, Wall time: 10 ms
+Independent schedule validation: PASS
+```
+
+耗时是该次运行的观测值，不是性能承诺。只有可行解通过校验且求解器证明最优（或已明确记录容差）时，才标注最优。
 
 ## 6. 学习复盘（持续补充）
 
 - 已完成：人工枚举并比较六种工单顺序，得到最优顺序 B → A → C。
 - 已理解：交期、延期与加权延期；固定加工时长与开始/结束时间之间的关系；二元顺序变量的业务含义。
-- 待逐步掌握：Big-M 的两条约束及代入验证；延期线性化；完整模型与实际求解器的接口关系。
-- 待完成：Java/SCIP 实现、求解结果核验与边界测试。
+- 已完成：理解 Big-M 取值、延期线性化，并亲自将 B → A → C 的时间和顺序变量代入约束检查。
+- 参考实现：Java/SCIP 已运行验证；下一步由学习者对照数学模型自行阅读、修改输入并复盘。
 - 复盘原则：理解每条公式为什么成立，再把它写进代码。
