@@ -6,11 +6,7 @@ import com.google.ortools.linearsolver.MPObjective;
 import com.google.ortools.linearsolver.MPSolver;
 import com.google.ortools.linearsolver.MPVariable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 练习 01：单机加权总延期最小化。
@@ -108,9 +104,12 @@ public final class SingleMachineTardiness {
 
             // 文档 3.3：E_i - S_i = p_i。
             for (int i = 0; i < n; i++) {
+                // 添加工单加工时长约束：E_i - S_i = p_i，确保结束时刻与开始时刻之差等于实际加工时长。
                 MPConstraint duration = solver.makeConstraint(jobs.get(i).duration(),
                         jobs.get(i).duration(), "duration_" + jobs.get(i).id());
+                // 将结束时刻变量 E_i 的系数设为 1，用于构建加工时长约束 E_i - S_i = p_i。
                 duration.setCoefficient(end[i], 1);
+                // 将开始时刻变量 S_i 的系数设为 -1，完成加工时长约束 E_i - S_i = p_i 的构建。
                 duration.setCoefficient(start[i], -1);
             }
 
