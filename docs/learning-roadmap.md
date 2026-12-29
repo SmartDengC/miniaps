@@ -67,6 +67,6 @@
 | 02 | 已整理 | 待完成 | 待完成 | 待完成 | 待完成 | 待完成 |
 | 03 | 已整理 | 待完成 | 待完成 | 待完成 | 待完成 | 待完成 |
 
-练习 01 自主复现文件：[SingleMachineTardinessCopy.java](../src/main/java/io/github/smartdengc/miniaps/exercise01/SingleMachineTardinessCopy.java)。学习者自行定位并修正工单配对及 Big-M 变量下标错误；仓库代码核对通过，未在本次文档提交中重新运行。
+练习 01 自主复现文件：[SingleMachineTardinessCopy.java](../src/main/java/io/github/smartdengc/miniaps/exercise01/SingleMachineTardinessCopy.java)。经过代码对照排查，学习者自行修正工单配对及 Big-M 变量下标错误；仓库代码核对通过，未在本次文档提交中重新运行。
 
 每道题的实际结果和遇到的建模问题后续分别记录到对应文档，便于回顾与比较。
