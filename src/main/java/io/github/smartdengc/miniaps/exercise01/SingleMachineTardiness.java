@@ -30,6 +30,10 @@ public final class SingleMachineTardiness {
     public record ScheduledJob(Job job, double start, double end, double tardiness) {
     }
 
+    /**
+     * 求解结果记录，包含求解器状态、调度方案、目标值、最优界、模型规模及耗时等信息。
+     * 其中 schedule 在构造时会被复制为不可变列表，保证不可变性。
+     */
     public record Result(MPSolver.ResultStatus status, List<ScheduledJob> schedule,
                          double objective, double bestBound, int variables, int constraints,
                          long wallTimeMs, String solverVersion) {
