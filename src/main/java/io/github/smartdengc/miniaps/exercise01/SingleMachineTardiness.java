@@ -16,6 +16,8 @@ import java.util.Set;
  * 练习 01：单机加权总延期最小化。
  * MILP 后端为 SCIP；不使用 CP-SAT。
  * 建模顺序与 docs/exercises/01-single-machine-weighted-tardiness.md 一致。
+ *
+ * @author dengc4r
  */
 public final class SingleMachineTardiness {
     private static final double EPS = 1e-6;
@@ -29,7 +31,8 @@ public final class SingleMachineTardiness {
         }
     }
 
-    public record ScheduledJob(Job job, double start, double end, double tardiness) {}
+    public record ScheduledJob(Job job, double start, double end, double tardiness) {
+    }
 
     public record Result(MPSolver.ResultStatus status, List<ScheduledJob> schedule,
                          double objective, double bestBound, int variables, int constraints,
@@ -41,11 +44,30 @@ public final class SingleMachineTardiness {
 
     public static List<Job> sampleJobs() {
         return List.of(new Job("A", 30, 60, 1),
-                       new Job("B", 40, 40, 2),
-                       new Job("C", 50, 90, 1));
+                new Job("B", 40, 40, 2),
+                new Job("C", 50, 90, 1));
     }
 
+    /**
+     * 对给定的工单列表求解单机加权总延期最小化问题（基于 SCIP 的 MILP 建模）。
+     *
+     * <p>建模步骤与 {@code docs/exercises/01-single-machine-weighted-tardiness.md} 一致：
+     * <ol>
+     *   <li>定义各工单的开始时间 S、结束时间 E、拖期 T 以及工单对的先后二元变量 Y；</li>
+     *   <li>添加工时约束 E_i - S_i = p_i；</li>
+     *   <li>添加 Big-M 先后约束，确保同一时刻仅加工一个工单；</li>
+     *   <li>添加拖期约束 T_i &gt;= E_i - d_i；</li>
+     *   <li>最小化加权总延期 Σw_i * T_i。</li>
+     * </ol>
+     *
+     * @param jobs 待排程的工单列表（不能为空且工单 ID 不能重复）
+     * @return 求解结果，包含求解状态、按开始时间排序的排程明细、目标值及求解器统计信息
+     * @throws IllegalArgumentException 输入列表为空或存在重复工单 ID
+     * @throws IllegalStateException    SCIP 不可用、无可用解或数值/业务校验失败
+     * @throws ArithmeticException      总加工时长超出 {@code long} 范围
+     */
     public Result solve(List<Job> jobs) {
+        // 防御性复制并校验输入：不能为空、不能有重复 ID，同时累计总加工时长作为 horizon
         jobs = List.copyOf(jobs);
         if (jobs.isEmpty()) {
             throw new IllegalArgumentException("At least one job is required");
@@ -59,12 +81,14 @@ public final class SingleMachineTardiness {
             horizon = Math.addExact(horizon, job.duration());
         }
 
+        // 加载 OR-Tools 原生库并初始化 SCIP 求解器
         Loader.loadNativeLibraries();
         MPSolver solver = MPSolver.createSolver("SCIP");
         if (solver == null) {
             throw new IllegalStateException("SCIP is not available; check OR-Tools native libraries.");
         }
         try {
+            // 设置求解时限为 10 秒（单位：毫秒）
             solver.setTimeLimit(10_000);
             int n = jobs.size();
             double inf = Double.POSITIVE_INFINITY;
@@ -127,15 +151,19 @@ public final class SingleMachineTardiness {
             }
             objective.setMinimization();
 
+            // 求解 MILP 模型
             MPSolver.ResultStatus status = solver.solve();
+            // 检查求解状态，仅接受最优或可行解
             if (status != MPSolver.ResultStatus.OPTIMAL
                     && status != MPSolver.ResultStatus.FEASIBLE) {
                 throw new IllegalStateException("No usable solution; SCIP status = " + status);
             }
+            // 对求解结果进行数值精度校验
             if (!solver.verifySolution(EPS, true)) {
                 throw new IllegalStateException("Solver solution failed mathematical validation");
             }
 
+            // 从求解器中提取各变量值，按开始时间排序后封装为结果
             List<ScheduledJob> schedule = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 schedule.add(new ScheduledJob(jobs.get(i), start[i].solutionValue(),
@@ -145,9 +173,11 @@ public final class SingleMachineTardiness {
             Result result = new Result(status, schedule, objective.value(), objective.bestBound(),
                     solver.numVariables(), solver.numConstraints(), solver.wallTime(),
                     solver.solverVersion());
+            // 对排程结果做独立的业务约束校验
             ScheduleValidator.validate(jobs, result);
             return result;
         } finally {
+            // 释放底层 C++ 求解器资源
             solver.delete();
         }
     }
