@@ -2,7 +2,7 @@
 
 一个轻量级的高级计划与排程（Advanced Planning and Scheduling，APS）求解器项目，聚焦制造业排产场景中的数学建模、资源优化与可执行计划验证。
 
-> 当前状态：V0.1 学习型原型。练习 01 已通过 Java/MILP 单机排序参考实现测试，学习者已自主复现；练习 02 题面已整理，待手算及建模。
+> 当前状态：V0.1 学习型原型。练习 01 已通过 Java/MILP 单机排序参考实现测试，学习者已自主复现；练习 02 Java/MILP 并行设备指派参考实现已提供，待学习者自主复现。
 
 ## 学习记录
 
@@ -11,7 +11,7 @@
 - [练习 01：单台设备的加权延期排产](docs/exercises/01-single-machine-weighted-tardiness.md)
 - [练习 02：两台相同设备的工单分配](docs/exercises/02-parallel-machine-makespan.md)
 
-## 快速开始（练习 01）
+## 快速开始（练习 01 / 02）
 
 环境：JDK 17 或 21、Maven 3.6.3 及以上。Maven 会下载 OR-Tools Java 及原生依赖。项目锁定 OR-Tools 9.12.4544 和 JUnit 5.13.1，使用 SCIP 作为 MILP 后端。
 
@@ -19,6 +19,8 @@
 mvn -Dtest=ScipSmokeTest test
 mvn test
 mvn compile exec:java
+# 练习 02
+mvn compile exec:java -Dexec.mainClass=io.github.smartdengc.miniaps.exercise02.Exercise02Main
 ```
 
 macOS 若默认使用较早的 JDK，可在当前终端为项目选择已有的 JDK 17（不修改全局配置）：
@@ -30,6 +32,8 @@ mvn -version
 ```
 
 预期练习 01 输出：`OPTIMAL`，顺序 `B -> A -> C`，目标值和最优界均为 40，独立校验通过。
+
+预期练习 02 输出：`OPTIMAL`，A、B 同一台设备，C 在另一台设备；最晚完工时刻与最优界均为 50，独立校验通过。交换两台设备名称不影响最优性。
 
 如果首次构建缺少依赖，请检查 Maven Central 的可达性及本机 Maven 镜像设置；项目不绑定特定私有仓库、代理或本地 JDK 路径。
 

@@ -13,6 +13,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <ortools.version>9.12.4544</ortools.version>
         <junit.version>5.13.1</junit.version>
+        <exec.mainClass>io.github.smartdengc.miniaps.exercise01.Exercise01Main</exec.mainClass>
     </properties>
     <dependencies>
         <dependency>
@@ -44,7 +45,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>1.6.0</version>
                 <configuration>
-                    <mainClass>io.github.smartdengc.miniaps.exercise01.Exercise01Main</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
         </plugins>
